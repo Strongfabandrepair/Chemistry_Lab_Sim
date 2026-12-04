@@ -1,7 +1,32 @@
 {
   "name": "quantum-chemistry-laboratory",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
+  "description": "Offline-first interactive Quantum Chemistry Laboratory featuring 118 elements, 101 3D molecules, glassware reaction physics, multi-modal spectroscopy, 3D quantum orbitals, pH & electrochemistry, organic mechanisms, ML reaction prediction, real-time collaboration, guided tutorials, and Meta Quest 3 WebXR VR/AR.",
+  "keywords": [
+    "chemistry",
+    "quantum-chemistry",
+    "molecular-visualization",
+    "spectroscopy",
+    "electrochemistry",
+    "organic-chemistry",
+    "threejs",
+    "webxr",
+    "meta-quest-3",
+    "react",
+    "typescript",
+    "tailwindcss",
+    "science-simulation"
+  ],
+  "homepage": "https://github.com/Strongfabandrepair/Chemistry_Lab_Sim#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Strongfabandrepair/Chemistry_Lab_Sim.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Strongfabandrepair/Chemistry_Lab_Sim/issues"
+  },
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,9 +37,11 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",
+    "@types/three": "^0.187.0",
     "lucide-react": "^0.344.0",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.9.1",

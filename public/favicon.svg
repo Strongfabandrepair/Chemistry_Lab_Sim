@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Quantum Chemistry Laboratory">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="80%">
+      <stop offset="0%" stop-color="#15284E"/>
+      <stop offset="55%" stop-color="#0B1326"/>
+      <stop offset="100%" stop-color="#050914"/>
+    </radialGradient>
+    <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="flaskStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="60%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="orbit1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#22D3EE"/>
+    </linearGradient>
+    <linearGradient id="orbit2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="62%" r="40%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="flaskClip">
+      <path d="M25 14 L39 14 L39 24.5 L49.5 44.5 C51.2 47.8 48.8 52 45 52 L19 52 C15.2 52 12.8 47.8 14.5 44.5 L25 24.5 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Obsidian Squircle Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#bg)" stroke="url(#borderGrad)" stroke-width="2"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#coreGlow)"/>
+
+  <!-- Back Quantum Orbital Rings -->
+  <g fill="none" stroke-linecap="round">
+    <ellipse cx="32" cy="31" rx="23" ry="9.5" transform="rotate(-32 32 31)" stroke="url(#orbit1)" stroke-width="2" opacity="0.8"/>
+    <ellipse cx="32" cy="31" rx="23" ry="9.5" transform="rotate(32 32 31)" stroke="url(#orbit2)" stroke-width="2" opacity="0.8"/>
+  </g>
+
+  <!-- Flask Interior Fill & Liquid -->
+  <g clip-path="url(#flaskClip)">
+    <rect x="10" y="12" width="44" height="42" fill="#0A162C" fill-opacity="0.72"/>
+    <path d="M10 35 Q21 31.5 32 35 T54 35 L54 54 L10 54 Z" fill="url(#liquid)"/>
+    <path d="M14 35.2 Q23 32.2 32 35.2 T50 35.2" fill="none" stroke="#CFFAFE" stroke-width="1.8" opacity="0.9"/>
+    <!-- Bubbles & Lattice Core -->
+    <circle cx="27" cy="44" r="2.6" fill="#ECFEFF" opacity="0.85"/>
+    <circle cx="37" cy="40.5" r="2.0" fill="#A7F3D0" opacity="0.9"/>
+    <circle cx="33" cy="47" r="1.5" fill="#FFFFFF" opacity="0.75"/>
+  </g>
+
+  <!-- Flask Glass Outline -->
+  <path d="M23 13.5 L41 13.5 M26 14 L26 24.5 L15.2 44.8 C13.7 47.6 15.8 51.2 19.1 51.2 L44.9 51.2 C48.2 51.2 50.3 47.6 48.8 44.8 L38 24.5 L38 14"
+        fill="none" stroke="url(#flaskStroke)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Glass Specular Highlight -->
+  <path d="M23 36 L19.2 43.5" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Quantum Nucleus & Electron Nodes -->
+  <circle cx="32" cy="28" r="2.8" fill="#F8FAFC"/>
+  <circle cx="32" cy="28" r="5" fill="#22D3EE" opacity="0.3"/>
+  <circle cx="51" cy="20" r="2.7" fill="#67E8F9"/>
+  <circle cx="13" cy="20" r="2.5" fill="#A78BFA"/>
+  <circle cx="49" cy="41" r="2.3" fill="#34D399"/>
+</svg>

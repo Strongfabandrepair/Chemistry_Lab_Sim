@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 160" width="780" height="160" role="img" aria-label="Quantum Chemistry Laboratory">
+  <defs>
+    <radialGradient id="wmBg" cx="35%" cy="22%" r="85%">
+      <stop offset="0%" stop-color="#172A54"/>
+      <stop offset="55%" stop-color="#0C152B"/>
+      <stop offset="100%" stop-color="#050914"/>
+    </radialGradient>
+    <linearGradient id="wmRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="50%" stop-color="#8B5CF6" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="wmFluid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#047857"/>
+    </linearGradient>
+    <linearGradient id="wmGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F0F9FF"/>
+      <stop offset="50%" stop-color="#67E8F9"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="65%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
+    </linearGradient>
+    <linearGradient id="accentBar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="50%" stop-color="#10B981"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <clipPath id="wmFlaskClip">
+      <path d="M62 34 L94 34 L94 61 L121 112 C125 119 120 128 111 128 L45 128 C36 128 31 119 35 112 L62 61 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Emblem (left 136x136) -->
+  <g transform="translate(0, 0)">
+    <rect x="12" y="12" width="136" height="136" rx="32" fill="url(#wmBg)" stroke="url(#wmRim)" stroke-width="2.5"/>
+    <ellipse cx="80" cy="76" rx="52" ry="20" transform="rotate(-30 80 76)" fill="none" stroke="#38BDF8" stroke-width="2.6" opacity="0.85"/>
+    <ellipse cx="80" cy="76" rx="52" ry="20" transform="rotate(30 80 76)" fill="none" stroke="#34D399" stroke-width="2.6" opacity="0.85"/>
+    <g clip-path="url(#wmFlaskClip)">
+      <rect x="30" y="30" width="100" height="104" fill="#071124" fill-opacity="0.82"/>
+      <path d="M30 88 Q55 81 80 88 T130 88 L130 132 L30 132 Z" fill="url(#wmFluid)"/>
+      <path d="M38 88 Q59 82 80 88 T122 88" fill="none" stroke="#CFFAFE" stroke-width="2.4"/>
+      <polygon points="80,96 91,102 91,115 80,121 69,115 69,102" fill="none" stroke="#ECFEFF" stroke-width="1.6" opacity="0.85"/>
+      <circle cx="80" cy="96" r="2.2" fill="#F8FAFC"/>
+      <circle cx="91" cy="102" r="2.2" fill="#F8FAFC"/>
+      <circle cx="69" cy="115" r="2.2" fill="#F8FAFC"/>
+    </g>
+    <path d="M56 33 L104 33" stroke="#E0F2FE" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M62 34 L62 61 L35 112 C31 119 36 128 45 128 L111 128 C120 128 125 119 121 112 L94 61 L94 34"
+          fill="none" stroke="url(#wmGlass)" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="80" cy="76" r="4" fill="#F8FAFC"/>
+    <circle cx="125" cy="50" r="3.6" fill="#67E8F9"/>
+    <circle cx="35" cy="50" r="3.6" fill="#A78BFA"/>
+    <circle cx="124" cy="102" r="3.2" fill="#34D399"/>
+  </g>
+
+  <!-- Wordmark Typography (right) -->
+  <g transform="translate(172, 0)">
+    <text x="0" y="74" font-family="Bahnschrift, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="48" font-weight="700" letter-spacing="2.2" fill="url(#titleGrad)">QUANTUM CHEMISTRY</text>
+
+    <rect x="2" y="88" width="584" height="2.5" rx="1.25" fill="url(#accentBar)" opacity="0.85"/>
+
+    <text x="2" y="122" font-family="Bahnschrift, 'Segoe UI', system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" letter-spacing="8.5" fill="#22D3EE">LABORATORY</text>
+
+    <!-- Scientific Capability Pill -->
+    <rect x="264" y="102" width="322" height="28" rx="14" fill="#0F1C36" stroke="#1E3A5F" stroke-width="1.5"/>
+    <circle cx="282" cy="116" r="4" fill="#10B981"/>
+    <text x="296" y="121" font-family="'Cascadia Mono', Consolas, monospace" font-size="13.5" font-weight="600" letter-spacing="1.1" fill="#CBD5E1">MOLECULAR · QUANTUM · WEBXR</text>
+  </g>
+</svg>

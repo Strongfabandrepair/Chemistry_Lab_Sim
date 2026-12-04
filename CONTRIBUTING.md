@@ -1,158 +1,96 @@
 # Contributing to Quantum Chemistry Laboratory
 
-Thank you for your interest in contributing to the Quantum Chemistry Laboratory project! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to **Quantum Chemistry Laboratory**! Whether you are adding new compounds, refining thermodynamic models, enhancing 3D/WebXR visuals, or improving educational missions, your help is welcome.
 
 ## Code of Conduct
 
-By participating in this project, you agree to maintain a respectful and inclusive environment for all contributors.
+By participating in this project, you agree to maintain a respectful, constructive, and inclusive environment for all contributors.
+
+---
+
+## Development Setup (Offline-First)
+
+Quantum Chemistry Laboratory runs **100% offline out of the box** — no backend credentials or database setup are required to contribute.
+
+1. **Fork and clone the repository:**
+   ```bash
+   git clone https://github.com/Strongfabandrepair/Chemistry_Lab_Sim.git
+   cd Chemistry_Lab_Sim
+   ```
+
+2. **Install dependencies (Node.js 18+):**
+   ```bash
+   npm install
+   ```
+
+3. **Start the local development server:**
+   ```bash
+   npm run dev
+   ```
+   The app opens at `http://localhost:5173` (and listens on `--host` for LAN / Meta Quest 3 testing).
+
+4. *(Optional)* **Enable Supabase Cloud Sync & Realtime:**
+   ```bash
+   cp .env.example .env
+   # Populate VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
+   ```
+   Apply the SQL migrations in `supabase/migrations/` in chronological order if you are testing cloud persistence.
+
+---
 
 ## How to Contribute
 
 ### Reporting Bugs
-
-If you find a bug, please create an issue with:
-- A clear, descriptive title
-- Detailed steps to reproduce the problem
-- Expected behavior vs actual behavior
-- Screenshots if applicable
-- Your environment (browser, OS, Node version)
+Open a GitHub issue with:
+- Clear, descriptive title and affected workbench (e.g. *Reaction Lab*, *3D Studio*, *Spectroscopy*, *VR / AR Lab*)
+- Exact steps to reproduce (reactants, temperature/pressure/volume, or compound selected)
+- Expected vs. actual behavior (plus screenshots or console logs if applicable)
+- Environment details (browser, GPU/WebGL2 support, OS, or Meta Quest 3 Horizon OS version)
 
 ### Suggesting Features
+Open an issue describing the scientific/educational goal, proposed UX or simulation model, and any relevant references (NIST, IUPAC, etc.).
 
-Feature suggestions are welcome! Please create an issue with:
-- A clear description of the feature
-- The problem it solves or value it adds
-- Any relevant examples or mockups
-- Potential implementation approach (optional)
-
-### Pull Requests
-
-1. **Fork the repository** and create your branch from `main`
+### Pull Request Workflow
+1. Create a feature branch from `main`:
    ```bash
-   git checkout -b feature/your-feature-name
+   git checkout -b feat/your-feature-name
    ```
-
-2. **Make your changes**
-   - Follow the existing code style
-   - Add comments for complex logic
-   - Update documentation as needed
-
-3. **Test your changes**
+2. Implement your changes following the style and scientific accuracy guidelines below.
+3. Run the full quality gate before pushing:
    ```bash
    npm run typecheck
    npm run lint
    npm run build
    ```
+4. Commit with clear, concise messages and open a Pull Request against `main` with screenshots for any visual or UI changes.
 
-4. **Commit your changes**
-   - Use clear, descriptive commit messages
-   - Reference issues when applicable
-   ```bash
-   git commit -m "Add feature: description of feature"
-   ```
+---
 
-5. **Push to your fork**
-   ```bash
-   git push origin feature/your-feature-name
-   ```
+## Code & Scientific Standards
 
-6. **Create a Pull Request**
-   - Provide a clear description of the changes
-   - Link to any related issues
-   - Include screenshots for UI changes
+### TypeScript & React
+- **Strict TypeScript** (`tsconfig.app.json`) — define explicit types in `src/types/chemistry.ts` and avoid `any`.
+- **Functional React components** with hooks; keep simulation logic decoupled inside `src/lib/` and curated datasets inside `src/data/`.
+- **Offline resilience** — never assume Supabase is configured; route persistence through `src/lib/dataStore.ts` so offline `localStorage` fallback works seamlessly.
+- **GPU & WebXR hygiene** — dispose Three.js geometries, materials, textures, and animation loops on component unmount; keep WebXR draw calls lightweight for 72–90 Hz Quest 3 performance.
 
-## Development Setup
+### Scientific Accuracy
+- Base element, compound, thermodynamic, spectral, and half-cell data on standard references (NIST WebBook, IUPAC Gold Book, CRC Handbook).
+- Keep reaction calculations deterministic, mass/stoichiometry-consistent, and bounded against `NaN`/`Infinity` edge cases.
+- Document approximations (e.g., Debye-Hückel / ideal-activity assumptions, Slater screening rules, heuristic ML descriptors) clearly in code comments and docs.
 
-1. Clone your fork:
-   ```bash
-   git clone https://github.com/yourusername/quantum-chemistry-laboratory.git
-   cd quantum-chemistry-laboratory
-   ```
+### Documentation
+- Update [README.md](README.md), [docs/USAGE_GUIDE.md](docs/USAGE_GUIDE.md), and [CHANGELOG.md](CHANGELOG.md) whenever adding user-facing features or workbenches.
 
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
+---
 
-3. Set up environment variables:
-   ```bash
-   cp .env.example .env
-   # Edit .env with your Supabase credentials
-   ```
+## Pre-PR Checklist
 
-4. Start the development server:
-   ```bash
-   npm run dev
-   ```
+- [ ] `npm run typecheck` passes with 0 errors
+- [ ] `npm run lint` passes with 0 errors and 0 warnings
+- [ ] `npm run build` completes cleanly
+- [ ] Works completely offline (without `.env`)
+- [ ] Responsive layout verified (desktop & tablet/compact viewports, zero horizontal overflow)
+- [ ] Documentation updated where relevant
 
-## Code Style Guidelines
-
-### TypeScript
-- Use TypeScript for all new files
-- Enable strict type checking
-- Define proper interfaces and types
-- Avoid `any` types when possible
-
-### React
-- Use functional components with hooks
-- Keep components focused and single-purpose
-- Extract reusable logic into custom hooks
-- Use meaningful component and prop names
-
-### Styling
-- Use Tailwind CSS utility classes
-- Follow the existing color scheme
-- Ensure responsive design
-- Test on multiple screen sizes
-
-### File Organization
-- Keep files focused and manageable
-- Use clear, descriptive file names
-- Group related functionality
-- Export/import properly
-
-## Chemistry Engine Contributions
-
-When contributing to the chemistry engine:
-- Ensure scientific accuracy
-- Cite sources for chemical data
-- Add appropriate unit tests
-- Document assumptions and limitations
-- Consider edge cases
-
-## Database Changes
-
-If your contribution requires database changes:
-- Create a new migration file
-- Follow the existing migration format
-- Include detailed comments
-- Test with sample data
-- Update RLS policies as needed
-
-## Documentation
-
-- Update README.md for new features
-- Add JSDoc comments for complex functions
-- Include usage examples
-- Keep documentation current
-
-## Testing
-
-Before submitting a PR:
-- [ ] Code passes TypeScript checks
-- [ ] Code passes ESLint
-- [ ] Application builds successfully
-- [ ] Manual testing completed
-- [ ] No console errors or warnings
-- [ ] Responsive design verified
-
-## Questions?
-
-If you have questions or need help:
-- Check existing issues and discussions
-- Create a new issue with the "question" label
-- Join our community discussions
-
-## Recognition
-
-All contributors will be recognized in the project. Thank you for helping make chemistry education more accessible and engaging!
+Thank you for helping make interactive chemistry and quantum visualization accessible to everyone!

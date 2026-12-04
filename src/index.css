@@ -1,3 +1,90 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  html,
+  body {
+    background-color: #050914;
+    color: #e2e8f0;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+
+  /* Custom sleek scientific dark scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.65);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(71, 85, 105, 0.7);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.65);
+  }
+}
+
+@layer components {
+  .lab-bg {
+    background-color: #050914;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 15% -10%, rgba(14, 165, 233, 0.14), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 85% 0%, rgba(139, 92, 246, 0.12), transparent 55%),
+      radial-gradient(ellipse 60% 45% at 50% 100%, rgba(16, 185, 129, 0.08), transparent 60%);
+  }
+
+  .lab-card {
+    @apply bg-slate-900/75 backdrop-blur-xl border border-slate-800/90 rounded-2xl shadow-xl shadow-black/30;
+  }
+
+  .lab-card-inner {
+    @apply bg-slate-950/70 border border-slate-800/80 rounded-xl;
+  }
+
+  .lab-input {
+    @apply bg-slate-950/90 border border-slate-700/80 rounded-lg px-3 py-2 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 focus:border-cyan-500/60 transition-colors;
+  }
+
+  .lab-btn-primary {
+    @apply bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold rounded-xl shadow-lg shadow-cyan-950/50 transition-all active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .lab-btn-secondary {
+    @apply bg-slate-800/90 hover:bg-slate-700/90 border border-slate-700/80 text-slate-200 font-medium rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .tabular-nums-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pulse-glow {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.animate-pulse-glow {
+  animation: pulse-glow 2.8s ease-in-out infinite;
+}

@@ -1,430 +1,356 @@
-import { useEffect, useState } from 'react';
-import { Element, supabase } from '../lib/supabase';
+import { useMemo, useState } from 'react';
+import { Search, Flame, Radiation, Atom, X } from 'lucide-react';
+import type { Element } from '../types/chemistry';
+import { ELEMENTS_DATA } from '../data/elements';
 import { getElementColorRGB } from '../lib/elementColors';
 
 interface PeriodicTableProps {
+  elements?: Element[];
   onElementSelect: (element: Element) => void;
   selectedElements: number[];
+  onInspectQuantum?: (element: Element) => void;
 }
 
-export function PeriodicTable({ onElementSelect, selectedElements }: PeriodicTableProps) {
-  const [elements, setElements] = useState<Element[]>([]);
+type FilterMode = 'all' | 's' | 'p' | 'd' | 'f' | 'gas' | 'liquid' | 'radioactive' | 'flame';
+
+const BLOCK_STYLES: Record<string, string> = {
+  s: 'bg-rose-950/50 border-rose-500/35 hover:border-rose-400 hover:bg-rose-900/50',
+  p: 'bg-sky-950/50 border-sky-500/35 hover:border-sky-400 hover:bg-sky-900/50',
+  d: 'bg-amber-950/45 border-amber-500/35 hover:border-amber-400 hover:bg-amber-900/45',
+  f: 'bg-emerald-950/45 border-emerald-500/35 hover:border-emerald-400 hover:bg-emerald-900/45',
+};
+
+function getElementPosition(element: Element): { row: number; col: number } {
+  const id = element.id;
+  if (id >= 57 && id <= 71) {
+    // Lanthanides: La(57) -> col 4 ... Lu(71) -> col 18
+    return { row: 9, col: id - 53 };
+  }
+  if (id >= 89 && id <= 103) {
+    // Actinides: Ac(89) -> col 4 ... Lr(103) -> col 18
+    return { row: 10, col: id - 85 };
+  }
+  const row = element.period;
+  const col = element.group_number ?? 1;
+  return { row, col };
+}
+
+function getPhaseTextClass(phase: string): string {
+  switch (phase) {
+    case 'gas':
+      return 'text-emerald-300';
+    case 'liquid':
+      return 'text-sky-300';
+    default:
+      return 'text-slate-100';
+  }
+}
+
+export function PeriodicTable({
+  elements = ELEMENTS_DATA,
+  onElementSelect,
+  selectedElements,
+  onInspectQuantum,
+}: PeriodicTableProps) {
   const [hoveredElement, setHoveredElement] = useState<Element | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filterMode, setFilterMode] = useState<FilterMode>('all');
 
-  useEffect(() => {
-    loadElements();
-  }, []);
+  const inspectedElement = useMemo(() => {
+    if (hoveredElement) return hoveredElement;
+    if (selectedElements.length > 0) {
+      const lastId = selectedElements[selectedElements.length - 1];
+      return elements.find((e) => e.id === lastId) ?? elements[0] ?? null;
+    }
+    return elements[0] ?? null;
+  }, [hoveredElement, selectedElements, elements]);
 
-  async function loadElements() {
-    console.log('Loading elements from database...');
-    try {
-      const { data, error } = await supabase
-        .from('elements')
-        .select('*')
-        .order('id');
-
-      if (error) {
-        console.error('Error loading elements:', error);
-        setError(error.message);
-        setLoading(false);
-        return;
+  const matchingIds = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const set = new Set<number>();
+    for (const el of elements) {
+      let ok = true;
+      if (filterMode === 's' || filterMode === 'p' || filterMode === 'd' || filterMode === 'f') {
+        ok = el.group_block === filterMode;
+      } else if (filterMode === 'gas' || filterMode === 'liquid') {
+        ok = el.phase_at_stp === filterMode;
+      } else if (filterMode === 'radioactive') {
+        ok = el.is_radioactive;
+      } else if (filterMode === 'flame') {
+        ok = Boolean(el.flame_color);
       }
 
-      console.log('Loaded elements:', data?.length);
-      setElements(data || []);
-      setLoading(false);
-    } catch (err) {
-      console.error('Exception loading elements:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-      setLoading(false);
-    }
-  }
-
-  const getElementPosition = (element: Element) => {
-    const id = element.id;
-    let row = element.period;
-    let col = element.group_number;
-
-    if (id >= 57 && id <= 71) {
-      row = 9;
-      col = id - 54;
-    } else if (id >= 89 && id <= 103) {
-      row = 10;
-      col = id - 86;
-    } else if (id === 57) {
-      row = 6;
-      col = 3;
-    } else if (id === 89) {
-      row = 7;
-      col = 3;
-    } else if (element.group_block === 'd') {
-      if (col === null || col === undefined) {
-        col = id - (row - 1) * 18 - 2;
-        if (col < 3) col = 3;
-        if (col > 12) col = 12;
+      if (ok && q) {
+        ok =
+          el.name.toLowerCase().includes(q) ||
+          el.symbol.toLowerCase().includes(q) ||
+          String(el.id) === q;
       }
+      if (ok) set.add(el.id);
     }
+    return set;
+  }, [elements, searchQuery, filterMode]);
 
-    if (col === null || col === undefined) {
-      col = 1;
-    }
-
-    return { row, col };
-  };
-
-  const getColorByBlock = (block: string) => {
-    switch (block) {
-      case 's': return 'bg-red-900/30 border-red-500/50';
-      case 'p': return 'bg-blue-900/30 border-blue-500/50';
-      case 'd': return 'bg-yellow-900/30 border-yellow-500/50';
-      case 'f': return 'bg-green-900/30 border-green-500/50';
-      default: return 'bg-gray-900/30 border-gray-500/50';
-    }
-  };
-
-  const getPhaseColor = (phase: string) => {
-    switch (phase) {
-      case 'solid': return 'text-gray-200';
-      case 'liquid': return 'text-blue-400';
-      case 'gas': return 'text-green-400';
-      default: return 'text-white';
-    }
-  };
-
-  const getElementVisualStyle = (element: Element) => {
-    const baseColor = getElementColorRGB(element.color);
-
-    if (element.symbol === 'C') {
-      return {
-        background: `repeating-linear-gradient(0deg, #1a1a1a 0px, #1a1a1a 8px, #2d2d2d 8px, #2d2d2d 16px), repeating-linear-gradient(90deg, #1a1a1a 0px, #1a1a1a 8px, #2d2d2d 8px, #2d2d2d 16px)`,
-        backgroundBlendMode: 'multiply',
-        pattern: 'graphite',
-        description: 'Graphite - layered carbon sheets'
-      };
-    }
-
-    if (element.symbol === 'S') {
-      return {
-        background: `radial-gradient(circle at 20% 30%, #ffff00, #e6e600 40%, #cccc00)`,
-        pattern: 'crystalline-yellow',
-        description: 'Yellow crystalline solid'
-      };
-    }
-
-    if (element.symbol === 'I') {
-      return {
-        background: `linear-gradient(135deg, #4a0080 0%, #6a00b0 50%, #3a0060 100%)`,
-        pattern: 'crystalline-purple',
-        description: 'Purple-black lustrous crystals'
-      };
-    }
-
-    if (element.symbol === 'Br') {
-      return {
-        background: `radial-gradient(ellipse at center, #8b4513 0%, #654321 50%, #432110 100%)`,
-        pattern: 'liquid-reddish',
-        description: 'Reddish-brown fuming liquid'
-      };
-    }
-
-    if (element.symbol === 'Au') {
-      return {
-        background: `linear-gradient(135deg, #ffd700 0%, #ffed4e 40%, #ffd700 60%, #daa520 100%)`,
-        pattern: 'metallic-gold',
-        description: 'Shiny golden metallic'
-      };
-    }
-
-    if (element.symbol === 'Ag') {
-      return {
-        background: `linear-gradient(135deg, #e8e8e8 0%, #ffffff 40%, #e8e8e8 60%, #c0c0c0 100%)`,
-        pattern: 'metallic-silver',
-        description: 'Shiny silver-white metal'
-      };
-    }
-
-    if (element.symbol === 'Cu') {
-      return {
-        background: `linear-gradient(135deg, #d87e44 0%, #f0a060 40%, #d87e44 60%, #c06030 100%)`,
-        pattern: 'metallic-copper',
-        description: 'Reddish-brown metallic'
-      };
-    }
-
-    if (element.symbol === 'Hg') {
-      return {
-        background: `radial-gradient(ellipse at center, #c0c0c0 0%, #a8a8a8 30%, #909090 60%, #787878 100%)`,
-        pattern: 'liquid-metal',
-        description: 'Silvery liquid metal'
-      };
-    }
-
-    if (element.phase_at_stp === 'gas') {
-      return {
-        background: `radial-gradient(circle at 30% 30%, ${baseColor}40, ${baseColor}10)`,
-        pattern: 'gas',
-        description: 'Gaseous form - diffuse particles'
-      };
-    }
-
-    if (element.phase_at_stp === 'liquid') {
-      return {
-        background: `linear-gradient(135deg, ${baseColor}80 25%, ${baseColor}40 25%, ${baseColor}40 50%, ${baseColor}80 50%, ${baseColor}80 75%, ${baseColor}40 75%, ${baseColor}40)`,
-        backgroundSize: '20px 20px',
-        pattern: 'liquid',
-        description: 'Liquid form - flowing state'
-      };
-    }
-
-    if (element.group_block === 'd' || element.symbol === 'Al' || element.symbol === 'Ga' || element.symbol === 'In' || element.symbol === 'Sn' || element.symbol === 'Pb') {
-      return {
-        background: `linear-gradient(135deg, ${baseColor} 0%, #ffffff30 40%, ${baseColor} 60%, #00000020 100%)`,
-        pattern: 'metallic',
-        description: 'Metallic solid - lustrous and conductive'
-      };
-    }
-
-    if (element.group_number === 17) {
-      return {
-        background: `radial-gradient(circle at 50% 50%, ${baseColor}, ${baseColor}60)`,
-        pattern: 'halogen',
-        description: 'Halogen - reactive nonmetal'
-      };
-    }
-
-    if (element.group_number === 18) {
-      return {
-        background: `radial-gradient(ellipse at center, ${baseColor}20 0%, ${baseColor}05 70%, transparent 100%)`,
-        pattern: 'noble-gas',
-        description: 'Noble gas - inert and unreactive'
-      };
-    }
-
-    if (element.crystal_structure?.includes('cubic') || element.crystal_structure?.includes('hexagonal')) {
-      return {
-        background: `repeating-linear-gradient(45deg, ${baseColor}, ${baseColor} 10px, ${baseColor}80 10px, ${baseColor}80 20px)`,
-        pattern: 'crystalline',
-        description: `Crystalline solid - ${element.crystal_structure}`
-      };
-    }
-
-    return {
-      background: baseColor,
-      pattern: 'solid',
-      description: 'Solid form'
-    };
-  };
-
-  if (loading) {
-    return <div className="text-white text-center p-8">Loading periodic table...</div>;
-  }
-
-  if (error) {
-    return (
-      <div className="text-center p-8">
-        <div className="text-red-400 mb-2">Error loading periodic table</div>
-        <div className="text-gray-400 text-sm">{error}</div>
-        <button
-          onClick={() => {
-            setError(null);
-            setLoading(true);
-            loadElements();
-          }}
-          className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-
-  if (elements.length === 0) {
-    return (
-      <div className="text-center p-8">
-        <div className="text-yellow-400 mb-2">No elements found</div>
-        <div className="text-gray-400 text-sm">The periodic table database appears to be empty</div>
-      </div>
-    );
-  }
+  const hasActiveFilter = searchQuery.trim().length > 0 || filterMode !== 'all';
 
   return (
-    <div className="relative w-full">
-      <div className="relative min-h-[600px]">
-        <div className="grid gap-0.5 p-4" style={{ gridTemplateColumns: 'repeat(18, minmax(0, 1fr))', gridTemplateRows: 'repeat(10, minmax(0, 1fr))' }}>
+    <div className="space-y-3">
+      {/* Top Toolbar: Search + Block/Property Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="relative flex-1 min-w-[200px] max-w-xs">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search symbol, name, or Z..."
+            className="w-full lab-input pl-9 pr-8 py-1.5 text-xs"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1">
+          {(
+            [
+              ['all', 'All (118)'],
+              ['s', 's-block'],
+              ['p', 'p-block'],
+              ['d', 'd-block'],
+              ['f', 'f-block'],
+              ['gas', 'Gases'],
+              ['liquid', 'Liquids'],
+              ['flame', 'Flame Test'],
+              ['radioactive', 'Radioactive'],
+            ] as Array<[FilterMode, string]>
+          ).map(([mode, label]) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setFilterMode(mode)}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
+                filterMode === mode
+                  ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                  : 'bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Dedicated Non-Overlapping Element Inspector Strip */}
+      {inspectedElement && (
+        <div className="lab-card-inner px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <div
+              className="w-12 h-12 rounded-xl border-2 flex flex-col items-center justify-center flex-shrink-0 shadow-inner relative"
+              style={{
+                backgroundColor: `${getElementColorRGB(inspectedElement.color)}28`,
+                borderColor: inspectedElement.cpk_color || getElementColorRGB(inspectedElement.color),
+              }}
+            >
+              <span className="text-[9px] font-mono text-slate-300 leading-none">
+                {inspectedElement.id}
+              </span>
+              <span className="text-lg font-extrabold text-white leading-tight">
+                {inspectedElement.symbol}
+              </span>
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-sm font-bold text-white">{inspectedElement.name}</span>
+                <span className="text-[11px] font-mono text-slate-400">
+                  {inspectedElement.atomic_mass.toFixed(3)} u
+                </span>
+                <span
+                  className={`text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-800 ${getPhaseTextClass(
+                    inspectedElement.phase_at_stp
+                  )}`}
+                >
+                  {inspectedElement.phase_at_stp}
+                </span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800/90 text-cyan-300">
+                  {inspectedElement.group_block}-block
+                </span>
+                {inspectedElement.is_radioactive && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    <Radiation className="w-3 h-3" />
+                    Radioactive
+                  </span>
+                )}
+                {inspectedElement.flame_color && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700">
+                    <Flame className="w-3 h-3" style={{ color: inspectedElement.flame_color }} />
+                    Flame
+                  </span>
+                )}
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 truncate mt-0.5">
+                {inspectedElement.electron_config}
+                {inspectedElement.oxidation_states.length > 0 && (
+                  <span className="ml-2 text-slate-500">
+                    Ox: {inspectedElement.oxidation_states.slice(0, 5).join(', ')}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4 text-xs">
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">EN (Pauling)</div>
+              <div className="font-mono font-semibold text-slate-200">
+                {inspectedElement.electronegativity ?? '—'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">MP / BP</div>
+              <div className="font-mono font-semibold text-slate-200">
+                {inspectedElement.melting_point ? `${inspectedElement.melting_point.toFixed(0)} K` : '—'} /{' '}
+                {inspectedElement.boiling_point ? `${inspectedElement.boiling_point.toFixed(0)} K` : '—'}
+              </div>
+            </div>
+            <div>
+              <div className="text-[10px] uppercase text-slate-500">IE₁</div>
+              <div className="font-mono font-semibold text-slate-200">
+                {inspectedElement.ionization_energy.toFixed(0)} kJ/mol
+              </div>
+            </div>
+            {onInspectQuantum && (
+              <button
+                type="button"
+                onClick={() => onInspectQuantum(inspectedElement)}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-200 text-xs font-medium transition-colors"
+              >
+                <Atom className="w-3.5 h-3.5" />
+                Orbitals
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Full 18-Column IUPAC Periodic Table Grid */}
+      <div className="overflow-x-auto pb-1">
+        <div
+          className="grid gap-1 min-w-[820px]"
+          style={{
+            gridTemplateColumns: 'repeat(18, minmax(0, 1fr))',
+            gridTemplateRows: 'repeat(7, minmax(52px, auto)) 10px repeat(2, minmax(52px, auto))',
+          }}
+        >
+          {/* f-block bridge markers in Period 6 & 7 Group 3 */}
+          <div
+            style={{ gridRow: 6, gridColumn: 3 }}
+            className="rounded-md border border-dashed border-emerald-500/40 bg-emerald-950/20 flex flex-col items-center justify-center text-[9px] font-mono text-emerald-300/80 select-none"
+          >
+            <span>57–71</span>
+            <span>La–Lu</span>
+          </div>
+          <div
+            style={{ gridRow: 7, gridColumn: 3 }}
+            className="rounded-md border border-dashed border-emerald-500/40 bg-emerald-950/20 flex flex-col items-center justify-center text-[9px] font-mono text-emerald-300/80 select-none"
+          >
+            <span>89–103</span>
+            <span>Ac–Lr</span>
+          </div>
+
+          {/* Lanthanide / Actinide Row Labels */}
+          <div
+            style={{ gridRow: 9, gridColumn: '1 / span 3' }}
+            className="flex items-center justify-end pr-2 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80 select-none"
+          >
+            Lanthanides →
+          </div>
+          <div
+            style={{ gridRow: 10, gridColumn: '1 / span 3' }}
+            className="flex items-center justify-end pr-2 text-[10px] font-semibold uppercase tracking-wider text-emerald-400/80 select-none"
+          >
+            Actinides →
+          </div>
+
           {elements.map((element) => {
             const { row, col } = getElementPosition(element);
             const isSelected = selectedElements.includes(element.id);
+            const isMatched = matchingIds.has(element.id);
+            const dimmed = hasActiveFilter && !isMatched;
 
             return (
               <button
                 key={element.id}
+                type="button"
                 onClick={() => onElementSelect(element)}
                 onMouseEnter={() => setHoveredElement(element)}
-                onMouseLeave={() => setHoveredElement(null)}
+                onFocus={() => setHoveredElement(element)}
+                title={`${element.id} ${element.name} (${element.symbol}) — ${element.atomic_mass.toFixed(2)} u`}
                 className={`
-                  ${getColorByBlock(element.group_block)}
-                  ${isSelected ? 'ring-2 ring-white z-20' : 'hover:ring-1 hover:ring-gray-400'}
-                  relative border rounded
-                  flex flex-col items-center justify-center
-                  p-1 min-h-[60px] cursor-pointer transition-colors
+                  relative border rounded-md px-0.5 py-1 flex flex-col items-center justify-between
+                  cursor-pointer transition-all duration-150 select-none
+                  ${BLOCK_STYLES[element.group_block] ?? 'bg-slate-900/60 border-slate-700'}
+                  ${
+                    isSelected
+                      ? 'ring-2 ring-cyan-300 border-cyan-300 scale-[1.04] z-20 shadow-lg shadow-cyan-500/30'
+                      : 'z-0'
+                  }
+                  ${dimmed ? 'opacity-20 grayscale' : 'opacity-100'}
                 `}
-                style={{
-                  gridRow: row,
-                  gridColumn: col
-                }}
+                style={{ gridRow: row, gridColumn: col }}
               >
-                <div className="text-[8px] text-gray-400 absolute top-0.5 left-0.5">{element.id}</div>
-
-                <div className="relative mb-1">
-                  <div
-                    className="w-7 h-7 rounded-full border-2 shadow-lg mx-auto"
-                    style={{
-                      backgroundColor: getElementColorRGB(element.color),
-                      borderColor: element.phase_at_stp === 'gas' ? '#4ADE80' : element.phase_at_stp === 'liquid' ? '#60A5FA' : '#9CA3AF'
-                    }}
+                <div className="w-full flex items-center justify-between px-0.5">
+                  <span className="text-[8px] font-mono text-slate-400 leading-none">{element.id}</span>
+                  <span
+                    className="w-2 h-2 rounded-full border border-white/20 flex-shrink-0"
+                    style={{ backgroundColor: getElementColorRGB(element.color) }}
                   />
                 </div>
-
-                <div className={`text-lg font-bold ${getPhaseColor(element.phase_at_stp)}`}>
+                <span className={`text-sm font-extrabold leading-tight ${getPhaseTextClass(element.phase_at_stp)}`}>
                   {element.symbol}
-                </div>
-                <div className="text-[8px] text-gray-400 text-center leading-tight px-0.5" style={{ maxWidth: '100%', wordBreak: 'break-word' }}>
+                </span>
+                <span className="text-[7px] text-slate-400 truncate max-w-full leading-none px-0.5">
                   {element.name}
-                </div>
-                <div className="text-[7px] text-gray-500">{element.atomic_mass?.toFixed(1)}</div>
+                </span>
               </button>
             );
           })}
         </div>
-
-        {hoveredElement && (
-          <div
-            className="fixed bg-gray-900 border-2 border-gray-600 rounded-lg p-4 shadow-2xl pointer-events-none"
-            style={{
-              top: '50%',
-              right: '20px',
-              transform: 'translateY(-50%)',
-              width: '300px',
-              zIndex: 1000
-            }}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <div className="text-3xl font-bold text-white">{hoveredElement.symbol}</div>
-                <div className="text-sm text-gray-300">{hoveredElement.name}</div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-gray-400">Atomic Number</div>
-                <div className="text-2xl font-bold text-white">{hoveredElement.id}</div>
-              </div>
-            </div>
-
-            <div className="mb-3">
-              <div className="text-xs text-gray-400 mb-2">Raw Material Appearance</div>
-              <div className="relative">
-                <div
-                  className="w-full h-24 rounded-lg border-2 border-gray-700 overflow-hidden"
-                  style={{
-                    background: getElementVisualStyle(hoveredElement).background,
-                    backgroundSize: getElementVisualStyle(hoveredElement).backgroundSize || 'cover'
-                  }}
-                >
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="text-center">
-                      <div
-                        className="w-12 h-12 mx-auto rounded-full mb-1 border-2"
-                        style={{
-                          backgroundColor: getElementColorRGB(hoveredElement.color),
-                          borderColor: hoveredElement.phase_at_stp === 'gas' ? '#4ADE80' : hoveredElement.phase_at_stp === 'liquid' ? '#60A5FA' : '#FFFFFF',
-                          boxShadow: `0 0 20px ${getElementColorRGB(hoveredElement.color)}80`
-                        }}
-                      />
-                      <div className="text-[10px] text-white/90 font-semibold bg-black/50 px-2 py-0.5 rounded backdrop-blur-sm">
-                        {getElementVisualStyle(hoveredElement).description}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="space-y-2 text-sm">
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <div className="text-xs text-gray-400">Atomic Mass</div>
-                  <div className="text-white font-semibold">{hoveredElement.atomic_mass?.toFixed(3)} u</div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-400">Phase at STP</div>
-                  <div className={`font-semibold capitalize ${getPhaseColor(hoveredElement.phase_at_stp)}`}>
-                    {hoveredElement.phase_at_stp}
-                  </div>
-                </div>
-              </div>
-
-              {hoveredElement.electronegativity && (
-                <div>
-                  <div className="text-xs text-gray-400">Electronegativity</div>
-                  <div className="text-white font-semibold">{hoveredElement.electronegativity}</div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <div className="text-xs text-gray-400">Melting Point</div>
-                  <div className="text-white font-semibold">{hoveredElement.melting_point?.toFixed(1)} K</div>
-                </div>
-                <div>
-                  <div className="text-xs text-gray-400">Boiling Point</div>
-                  <div className="text-white font-semibold">{hoveredElement.boiling_point?.toFixed(1)} K</div>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs text-gray-400">Electron Configuration</div>
-                <div className="text-white text-xs font-mono">{hoveredElement.electron_config}</div>
-              </div>
-
-              {hoveredElement.oxidation_states && hoveredElement.oxidation_states.length > 0 && (
-                <div>
-                  <div className="text-xs text-gray-400">Oxidation States</div>
-                  <div className="text-white font-semibold">{hoveredElement.oxidation_states.join(', ')}</div>
-                </div>
-              )}
-
-              <div>
-                <div className="text-xs text-gray-400">Color</div>
-                <div className="text-white font-semibold capitalize">{hoveredElement.color}</div>
-              </div>
-
-              {hoveredElement.is_radioactive && (
-                <div className="bg-yellow-900/30 border border-yellow-500/50 rounded p-2 text-yellow-400 text-xs font-semibold">
-                  ⚠ Radioactive Element
-                </div>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
-      <div className="flex gap-4 p-4 text-xs">
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-red-900/30 border border-red-500/50 rounded"></div>
-          <span className="text-gray-400">s-block</span>
+      {/* Compact Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-slate-400">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-rose-950/70 border border-rose-500/50" />
+            s-block
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-sky-950/70 border border-sky-500/50" />
+            p-block
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-amber-950/70 border border-amber-500/50" />
+            d-block
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-3 h-3 rounded bg-emerald-950/70 border border-emerald-500/50" />
+            f-block
+          </span>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-blue-900/30 border border-blue-500/50 rounded"></div>
-          <span className="text-gray-400">p-block</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-yellow-900/30 border border-yellow-500/50 rounded"></div>
-          <span className="text-gray-400">d-block</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-4 h-4 bg-green-900/30 border border-green-500/50 rounded"></div>
-          <span className="text-gray-400">f-block</span>
+        <div className="flex items-center gap-3 font-mono text-[10px]">
+          <span className="text-slate-200">Solid</span>
+          <span className="text-sky-300">Liquid</span>
+          <span className="text-emerald-300">Gas</span>
+          <span className="text-cyan-300">Click element to add/remove</span>
         </div>
       </div>
     </div>

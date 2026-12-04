@@ -1,209 +1,187 @@
-import { useEffect, useState } from 'react';
-import { BookOpen, Flame, AlertCircle, Beaker } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-
-interface Recipe {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  difficulty: string;
-  ingredients: Array<{ element_id: number; mass: number; moles: number }>;
-  temperature: number;
-  pressure: number;
-  volume: number;
-  atmosphere: string;
-  expected_products: any[];
-  safety_notes: string[];
-}
+import { useMemo, useState } from 'react';
+import { BookOpen, Flame, AlertCircle, Beaker, Search, Sparkles, Play } from 'lucide-react';
+import type { Recipe } from '../types/chemistry';
 
 interface RecipesBookProps {
-  onLoadRecipe: (recipe: Recipe) => void;
+  recipes: Recipe[];
+  onLoadRecipe: (recipe: Recipe, autoRun?: boolean) => void;
 }
 
-export function RecipesBook({ onLoadRecipe }: RecipesBookProps) {
-  const [recipes, setRecipes] = useState<Recipe[]>([]);
+export function RecipesBook({ recipes, onLoadRecipe }: RecipesBookProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const [expandedRecipe, setExpandedRecipe] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadRecipes();
-  }, []);
+  const categories = useMemo(
+    () => ['all', ...Array.from(new Set(recipes.map((r) => r.category)))],
+    [recipes]
+  );
 
-  async function loadRecipes() {
-    console.log('Loading recipes from database...');
-    try {
-      const { data, error } = await supabase
-        .from('recipes')
-        .select('*')
-        .order('difficulty');
+  const filteredRecipes = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return recipes.filter((r) => {
+      if (selectedCategory !== 'all' && r.category !== selectedCategory) return false;
+      if (!q) return true;
+      return (
+        r.name.toLowerCase().includes(q) ||
+        r.description.toLowerCase().includes(q) ||
+        r.category.toLowerCase().includes(q) ||
+        r.expected_products.some((p) => p.formula.toLowerCase().includes(q))
+      );
+    });
+  }, [recipes, selectedCategory, searchQuery]);
 
-      if (error) {
-        console.error('Error loading recipes:', error);
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
-
-      console.log('Loaded recipes:', data?.length);
-      setRecipes(data || []);
-      setLoading(false);
-    } catch (err) {
-      console.error('Exception loading recipes:', err);
-      setError(err instanceof Error ? err.message : 'Unknown error');
-      setLoading(false);
-    }
-  }
-
-  const categories = ['all', ...new Set(recipes.map(r => r.category))];
-
-  const filteredRecipes = selectedCategory === 'all'
-    ? recipes
-    : recipes.filter(r => r.category === selectedCategory);
-
-  const getDifficultyColor = (difficulty: string) => {
+  const getDifficultyStyle = (difficulty: string) => {
     switch (difficulty) {
-      case 'beginner': return 'bg-green-900/30 text-green-400 border-green-500/50';
-      case 'intermediate': return 'bg-yellow-900/30 text-yellow-400 border-yellow-500/50';
-      case 'advanced': return 'bg-red-900/30 text-red-400 border-red-500/50';
-      default: return 'bg-gray-900/30 text-gray-400 border-gray-500/50';
+      case 'beginner':
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
+      case 'intermediate':
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
+      case 'advanced':
+        return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
+      default:
+        return 'bg-slate-800 text-slate-300 border-slate-700';
     }
   };
-
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case 'Synthesis': return <Beaker className="w-4 h-4" />;
-      case 'Combustion': return <Flame className="w-4 h-4" />;
-      default: return <BookOpen className="w-4 h-4" />;
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="bg-gray-900/50 backdrop-blur rounded-lg border border-gray-700 p-8">
-        <div className="text-white text-center">Loading recipes...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="bg-gray-900/50 backdrop-blur rounded-lg border border-gray-700 p-8">
-        <div className="text-center">
-          <div className="text-red-400 mb-2">Error loading recipes</div>
-          <div className="text-gray-400 text-sm">{error}</div>
-          <button
-            onClick={() => {
-              setError(null);
-              setLoading(true);
-              loadRecipes();
-            }}
-            className="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className="bg-gray-900/50 backdrop-blur rounded-lg border border-gray-700">
-      <div className="p-4 border-b border-gray-700">
-        <div className="flex items-center gap-3 mb-4">
-          <BookOpen className="w-6 h-6 text-blue-400" />
-          <div>
-            <h2 className="text-xl font-bold text-white">Known Recipes</h2>
-            <p className="text-xs text-gray-400">Pre-configured chemical reactions for demonstrations</p>
+    <div className="lab-card overflow-hidden">
+      <div className="p-4 border-b border-slate-800 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center">
+              <BookOpen className="w-4 h-4 text-cyan-300" />
+            </div>
+            <div>
+              <h3 className="text-base font-bold text-white leading-tight">Reaction Recipes</h3>
+              <p className="text-[11px] text-slate-400">{recipes.length} curated classic experiments</p>
+            </div>
           </div>
+          <span className="text-[11px] font-mono text-slate-400">{filteredRecipes.length} shown</span>
         </div>
 
-        <div className="flex gap-2 flex-wrap">
-          {categories.map(category => (
+        <div className="relative">
+          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Filter recipes (e.g. thermite, NaCl, flame)..."
+            className="w-full lab-input pl-8 py-1.5 text-xs"
+          />
+        </div>
+
+        <div className="flex gap-1.5 flex-wrap">
+          {categories.map((category) => (
             <button
               key={category}
+              type="button"
               onClick={() => setSelectedCategory(category)}
-              className={`px-3 py-1 rounded-lg text-sm transition-colors ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
                 selectedCategory === category
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
+                  ? 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200'
+                  : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200'
               }`}
             >
-              {category.charAt(0).toUpperCase() + category.slice(1)}
+              {category === 'all' ? 'All' : category}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="max-h-96 overflow-y-auto p-4 space-y-3">
-        {filteredRecipes.map(recipe => (
-          <div
-            key={recipe.id}
-            className="bg-gray-800/50 rounded-lg border border-gray-700 overflow-hidden hover:border-gray-600 transition-colors"
-          >
-            <div className="p-3">
-              <div className="flex items-start justify-between mb-2">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    {getCategoryIcon(recipe.category)}
-                    <h3 className="font-semibold text-white">{recipe.name}</h3>
+      <div className="max-h-[400px] overflow-y-auto p-3.5 space-y-2.5">
+        {filteredRecipes.map((recipe) => {
+          const isExpanded = expandedRecipe === recipe.id;
+          return (
+            <div
+              key={recipe.id}
+              className="lab-card-inner p-3.5 hover:border-cyan-500/35 transition-colors space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    {recipe.category.toLowerCase().includes('combust') ||
+                    recipe.category.toLowerCase().includes('flame') ? (
+                      <Flame className="w-3.5 h-3.5 text-orange-400 flex-shrink-0" />
+                    ) : (
+                      <Beaker className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
+                    )}
+                    <h4 className="font-semibold text-sm text-white truncate">{recipe.name}</h4>
                   </div>
-                  <p className="text-xs text-gray-400">{recipe.description}</p>
+                  <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{recipe.description}</p>
                 </div>
-                <span className={`px-2 py-1 rounded text-xs border ${getDifficultyColor(recipe.difficulty)}`}>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border capitalize flex-shrink-0 ${getDifficultyStyle(
+                    recipe.difficulty
+                  )}`}
+                >
                   {recipe.difficulty}
                 </span>
               </div>
 
-              <div className="flex items-center gap-4 text-xs text-gray-400 mb-3">
-                <div className="flex items-center gap-1">
-                  <Flame className="w-3 h-3" />
-                  {recipe.temperature.toFixed(0)} K
-                </div>
-                <div>{recipe.ingredients.length} ingredients</div>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-400">
+                <span>{recipe.temperature.toFixed(0)} K</span>
+                <span>{recipe.pressure} atm</span>
+                <span className="capitalize">{recipe.atmosphere}</span>
+                {recipe.expected_products.length > 0 && (
+                  <span className="text-cyan-300">
+                    → {recipe.expected_products.map((p) => p.formula).join(' + ')}
+                  </span>
+                )}
               </div>
 
-              {recipe.safety_notes && recipe.safety_notes.length > 0 && (
-                <div className="bg-yellow-900/20 border border-yellow-500/30 rounded p-2 mb-3">
-                  <div className="flex items-start gap-2">
-                    <AlertCircle className="w-3 h-3 text-yellow-400 flex-shrink-0 mt-0.5" />
-                    <div className="text-xs text-yellow-300">
+              {recipe.safety_notes.length > 0 && (
+                <div className="rounded-lg bg-amber-950/25 border border-amber-500/25 px-2.5 py-1.5 text-[11px] text-amber-200/90">
+                  <div className="flex items-start gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 text-amber-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
                       {recipe.safety_notes[0]}
                       {recipe.safety_notes.length > 1 && (
                         <button
-                          onClick={() => setExpandedRecipe(expandedRecipe === recipe.id ? null : recipe.id)}
-                          className="ml-1 text-yellow-400 hover:underline"
+                          type="button"
+                          onClick={() => setExpandedRecipe(isExpanded ? null : recipe.id)}
+                          className="ml-1.5 text-amber-300 hover:underline font-medium"
                         >
-                          {expandedRecipe === recipe.id ? 'Less' : `+${recipe.safety_notes.length - 1} more`}
+                          {isExpanded ? 'Hide' : `+${recipe.safety_notes.length - 1} more`}
                         </button>
                       )}
                     </div>
                   </div>
-                  {expandedRecipe === recipe.id && (
-                    <ul className="mt-2 space-y-1 text-xs text-yellow-300 ml-5">
-                      {recipe.safety_notes.slice(1).map((note, i) => (
-                        <li key={i}>• {note}</li>
+                  {isExpanded && (
+                    <ul className="mt-1.5 space-y-0.5 pl-5 list-disc text-amber-200/80">
+                      {recipe.safety_notes.slice(1).map((note, idx) => (
+                        <li key={idx}>{note}</li>
                       ))}
                     </ul>
                   )}
                 </div>
               )}
 
-              <button
-                onClick={() => onLoadRecipe(recipe)}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2 rounded transition-colors"
-              >
-                Load Recipe
-              </button>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => onLoadRecipe(recipe, false)}
+                  className="flex-1 lab-btn-secondary py-1.5 text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                  Load
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onLoadRecipe(recipe, true)}
+                  className="flex-1 lab-btn-primary py-1.5 text-xs flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  Load &amp; React
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {filteredRecipes.length === 0 && (
-          <div className="text-center text-gray-400 py-8">
-            No recipes found in this category
+          <div className="text-center text-slate-400 text-xs py-8">
+            No recipes match this filter.
           </div>
         )}
       </div>

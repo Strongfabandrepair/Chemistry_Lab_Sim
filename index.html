@@ -1,15 +1,39 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>3D Scientific Chemistry Physics Lab</title>
-    <meta property="og:image" content="https://bolt.new/static/og_default.png" />
+    <title>Quantum Chemistry Laboratory — Interactive Molecular, Spectroscopy &amp; WebXR Simulator</title>
+    <meta
+      name="description"
+      content="Research-grade interactive chemistry laboratory featuring 118 elements, 101 3D molecules, reaction simulation, spectroscopy, quantum orbitals, electrochemistry, organic mechanisms, ML reaction prediction, and Meta Quest 3 WebXR."
+    />
+    <meta name="theme-color" content="#050914" />
+
+    <!-- Custom Quantum Chemistry Laboratory Favicons & PWA Manifest -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- OpenGraph & Twitter Cards -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Quantum Chemistry Laboratory" />
+    <meta
+      property="og:description"
+      content="Interactive 3D molecular studio, reaction engine, spectroscopy suite, quantum orbital lab, electrochemistry, organic mechanisms, ML predictor &amp; WebXR VR/AR lab."
+    />
+    <meta property="og:image" content="/branding/og-banner.png" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="https://bolt.new/static/og_default.png" />
+    <meta name="twitter:title" content="Quantum Chemistry Laboratory" />
+    <meta
+      name="twitter:description"
+      content="Research-grade 3D molecular, spectroscopy, quantum orbital, electrochemistry &amp; WebXR chemistry simulator."
+    />
+    <meta name="twitter:image" content="/branding/og-banner.png" />
   </head>
-  <body>
+  <body class="bg-[#050914] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

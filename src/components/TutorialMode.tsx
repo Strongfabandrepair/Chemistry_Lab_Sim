@@ -1,305 +1,272 @@
-import { useState, useEffect } from 'react';
-import { BookOpen, ChevronRight, CheckCircle, Circle, Award, Clock } from 'lucide-react';
-import { Tutorial, supabase } from '../lib/supabase';
+import { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Award,
+  Clock,
+  CheckCircle2,
+  Play,
+  RotateCcw,
+  Target,
+  Sparkles,
+} from 'lucide-react';
+import type { TutorialMission } from '../types/chemistry';
 
-interface TutorialModeProps {
-  onClose: () => void;
-  onLoadTutorial: (tutorial: Tutorial) => void;
+export interface MissionProgressRecord {
+  completedSteps: number[];
+  completed: boolean;
 }
 
-export function TutorialMode({ onClose, onLoadTutorial }: TutorialModeProps) {
-  const [tutorials, setTutorials] = useState<Tutorial[]>([]);
-  const [selectedTutorial, setSelectedTutorial] = useState<Tutorial | null>(null);
-  const [currentStep, setCurrentStep] = useState(0);
-  const [completedSteps, setCompletedSteps] = useState<number[]>([]);
-  const [loading, setLoading] = useState(true);
+interface TutorialModeProps {
+  missions: TutorialMission[];
+  activeMissionId: string | null;
+  progressByMission: Record<string, MissionProgressRecord>;
+  onStartMission: (mission: TutorialMission) => void;
+  onResetMissionProgress: (missionId: string) => void;
+}
 
-  useEffect(() => {
-    loadTutorials();
-  }, []);
+export function TutorialMode({
+  missions,
+  activeMissionId,
+  progressByMission,
+  onStartMission,
+  onResetMissionProgress,
+}: TutorialModeProps) {
+  const [difficultyFilter, setDifficultyFilter] = useState<'all' | 'beginner' | 'intermediate' | 'advanced'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<string>('all');
 
-  const loadTutorials = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('tutorials')
-        .select('*')
-        .order('order_index', { ascending: true });
+  const categories = useMemo(
+    () => ['all', ...Array.from(new Set(missions.map((m) => m.category)))],
+    [missions]
+  );
 
-      if (error) throw error;
-      if (data) setTutorials(data as Tutorial[]);
-    } catch (error) {
-      console.error('Error loading tutorials:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const filteredMissions = useMemo(() => {
+    return missions.filter((m) => {
+      if (difficultyFilter !== 'all' && m.difficulty_level !== difficultyFilter) return false;
+      if (categoryFilter !== 'all' && m.category !== categoryFilter) return false;
+      return true;
+    });
+  }, [missions, difficultyFilter, categoryFilter]);
 
-  const startTutorial = (tutorial: Tutorial) => {
-    setSelectedTutorial(tutorial);
-    setCurrentStep(0);
-    setCompletedSteps([]);
-    onLoadTutorial(tutorial);
-  };
+  const completedCount = missions.filter((m) => progressByMission[m.id]?.completed).length;
+  const masteryPct = Math.round((completedCount / Math.max(1, missions.length)) * 100);
 
-  const nextStep = () => {
-    if (!selectedTutorial) return;
-
-    if (!completedSteps.includes(currentStep)) {
-      setCompletedSteps([...completedSteps, currentStep]);
-    }
-
-    if (currentStep < selectedTutorial.steps.length - 1) {
-      setCurrentStep(currentStep + 1);
-    }
-  };
-
-  const previousStep = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
-
-  const completeTutorial = async () => {
-    if (!selectedTutorial) return;
-
-    const userId = 'guest-' + Math.random().toString(36).substr(2, 9);
-
-    try {
-      await supabase.from('user_progress').insert({
-        user_id: userId,
-        tutorial_id: selectedTutorial.id,
-        completed_steps: [...completedSteps, currentStep],
-        completed: true,
-        score: 100
-      });
-
-      setSelectedTutorial(null);
-      setCurrentStep(0);
-      setCompletedSteps([]);
-    } catch (error) {
-      console.error('Error saving progress:', error);
-    }
-  };
-
-  const getDifficultyColor = (level: string) => {
+  const getDifficultyBadge = (level: string) => {
     switch (level) {
       case 'beginner':
-        return 'bg-green-500/20 text-green-400 border-green-500/30';
+        return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35';
       case 'intermediate':
-        return 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30';
+        return 'bg-amber-500/15 text-amber-300 border-amber-500/35';
       case 'advanced':
-        return 'bg-red-500/20 text-red-400 border-red-500/30';
+        return 'bg-rose-500/15 text-rose-300 border-rose-500/35';
       default:
-        return 'bg-gray-500/20 text-gray-400 border-gray-500/30';
+        return 'bg-slate-800 text-slate-300 border-slate-700';
     }
   };
 
-  const getCategoryColor = (category: string) => {
-    const colors: Record<string, string> = {
-      'general': 'bg-blue-500/20 text-blue-400',
-      'organic': 'bg-green-500/20 text-green-400',
-      'inorganic': 'bg-purple-500/20 text-purple-400',
-      'physical': 'bg-orange-500/20 text-orange-400',
-      'analytical': 'bg-cyan-500/20 text-cyan-400'
-    };
-    return colors[category] || 'bg-gray-500/20 text-gray-400';
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-500 mx-auto mb-4"></div>
-          <p className="text-gray-400">Loading tutorials...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (selectedTutorial) {
-    const step = selectedTutorial.steps[currentStep];
-    const progress = ((currentStep + 1) / selectedTutorial.steps.length) * 100;
-
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white">
-        <div className="container mx-auto px-6 py-8">
-          <button
-            onClick={onClose}
-            className="mb-6 text-gray-400 hover:text-white flex items-center gap-2"
-          >
-            ← Back to Laboratory
-          </button>
-
-          <div className="bg-gray-900/50 backdrop-blur rounded-lg p-8 border border-gray-700">
-            <div className="mb-6">
-              <h1 className="text-3xl font-bold mb-2">{selectedTutorial.title}</h1>
-              <div className="flex items-center gap-3 text-sm text-gray-400">
-                <span className={`px-3 py-1 rounded-full border ${getDifficultyColor(selectedTutorial.difficulty_level)}`}>
-                  {selectedTutorial.difficulty_level}
-                </span>
-                <span className={`px-3 py-1 rounded-full ${getCategoryColor(selectedTutorial.category)}`}>
-                  {selectedTutorial.category}
-                </span>
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  {selectedTutorial.estimated_time} min
-                </span>
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <div className="flex justify-between text-sm text-gray-400 mb-2">
-                <span>Progress</span>
-                <span>{currentStep + 1} / {selectedTutorial.steps.length}</span>
-              </div>
-              <div className="w-full bg-gray-800 rounded-full h-2">
-                <div
-                  className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-            </div>
-
-            <div className="bg-gray-800/50 rounded-lg p-6 mb-6 min-h-[300px]">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-500/20 text-blue-400 font-bold">
-                  {currentStep + 1}
-                </div>
-                <h2 className="text-2xl font-bold">{step.title}</h2>
-              </div>
-
-              <p className="text-lg text-gray-300 leading-relaxed mb-6">
-                {step.content}
-              </p>
-
-              {step.action && (
-                <div className="bg-blue-900/30 border border-blue-500/30 rounded-lg p-4">
-                  <div className="text-sm text-blue-400 font-semibold mb-1">Action Required:</div>
-                  <div className="text-sm text-gray-300">{step.action}</div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-between items-center">
-              <button
-                onClick={previousStep}
-                disabled={currentStep === 0}
-                className="px-6 py-3 rounded-lg bg-gray-700 hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                Previous
-              </button>
-
-              {currentStep === selectedTutorial.steps.length - 1 ? (
-                <button
-                  onClick={completeTutorial}
-                  className="px-6 py-3 rounded-lg bg-green-600 hover:bg-green-700 transition-colors flex items-center gap-2"
-                >
-                  <Award className="w-5 h-5" />
-                  Complete Tutorial
-                </button>
-              ) : (
-                <button
-                  onClick={nextStep}
-                  className="px-6 py-3 rounded-lg bg-blue-600 hover:bg-blue-700 transition-colors flex items-center gap-2"
-                >
-                  Next
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-
-            <div className="mt-6 flex gap-2 justify-center">
-              {selectedTutorial.steps.map((_, index) => (
-                <button
-                  key={index}
-                  onClick={() => setCurrentStep(index)}
-                  className={`w-3 h-3 rounded-full transition-all ${
-                    index === currentStep
-                      ? 'bg-blue-500 w-6'
-                      : completedSteps.includes(index)
-                      ? 'bg-green-500'
-                      : 'bg-gray-600'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-950 via-gray-900 to-gray-950 text-white">
-      <div className="container mx-auto px-6 py-8">
-        <button
-          onClick={onClose}
-          className="mb-6 text-gray-400 hover:text-white flex items-center gap-2"
-        >
-          ← Back to Laboratory
-        </button>
-
-        <div className="mb-8">
-          <div className="flex items-center gap-3 mb-4">
-            <BookOpen className="w-10 h-10 text-blue-400" />
-            <div>
-              <h1 className="text-4xl font-bold">Educational Mode</h1>
-              <p className="text-gray-400">Interactive chemistry tutorials</p>
-            </div>
+    <div className="space-y-6">
+      {/* Header Hero Banner */}
+      <div className="lab-card p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs font-semibold">
+            <Sparkles className="w-3.5 h-3.5" />
+            Live Interactive Guided Laboratory Missions
           </div>
+          <h2 className="text-2xl font-bold text-white tracking-tight">
+            Learn Chemistry by Operating the Real Simulator
+          </h2>
+          <p className="text-sm text-slate-300 leading-relaxed">
+            Launch any mission to open the floating interactive mission guide. It stays docked while you
+            operate the Reaction Vessel, Periodic Table, Spectroscopy Suite, Quantum Lab, and Electrochemistry
+            cells — automatically validating your real lab actions and knowledge checks.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {tutorials.map((tutorial) => (
+        {/* Mastery Progress Card */}
+        <div className="lab-card-inner p-4 min-w-[260px] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
+              <Award className="w-4 h-4 text-amber-400" />
+              Lab Mastery
+            </span>
+            <span className="text-sm font-mono font-bold text-cyan-300">
+              {completedCount}/{missions.length} ({masteryPct}%)
+            </span>
+          </div>
+          <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
             <div
-              key={tutorial.id}
-              className="bg-gray-900/50 backdrop-blur rounded-lg p-6 border border-gray-700 hover:border-blue-500 transition-all cursor-pointer group"
-              onClick={() => startTutorial(tutorial)}
+              className="h-full bg-gradient-to-r from-cyan-400 via-emerald-400 to-violet-400 transition-all duration-500"
+              style={{ width: `${masteryPct}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-slate-400">
+            Progress persists automatically in your browser.
+          </p>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['all', 'beginner', 'intermediate', 'advanced'] as const).map((diff) => (
+            <button
+              key={diff}
+              type="button"
+              onClick={() => setDifficultyFilter(diff)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize border transition-colors ${
+                difficultyFilter === diff
+                  ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
+                  : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
             >
-              <div className="flex items-start justify-between mb-4">
-                <h3 className="text-xl font-bold group-hover:text-blue-400 transition-colors">
-                  {tutorial.title}
-                </h3>
-                <ChevronRight className="w-6 h-6 text-gray-600 group-hover:text-blue-400 transition-colors" />
-              </div>
+              {diff === 'all' ? 'All Levels' : diff}
+            </button>
+          ))}
+        </div>
 
-              <p className="text-sm text-gray-400 mb-4 line-clamp-3">
-                {tutorial.description}
-              </p>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategoryFilter(cat)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize border transition-colors ${
+                categoryFilter === cat
+                  ? 'bg-violet-500/20 border-violet-400/60 text-violet-200'
+                  : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {cat === 'all' ? 'All Disciplines' : cat}
+            </button>
+          ))}
+        </div>
+      </div>
 
-              <div className="flex flex-wrap gap-2 mb-4">
-                <span className={`px-2 py-1 rounded text-xs border ${getDifficultyColor(tutorial.difficulty_level)}`}>
-                  {tutorial.difficulty_level}
-                </span>
-                <span className={`px-2 py-1 rounded text-xs ${getCategoryColor(tutorial.category)}`}>
-                  {tutorial.category}
-                </span>
-              </div>
+      {/* Mission Cards Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        {filteredMissions.map((mission) => {
+          const prog = progressByMission[mission.id];
+          const doneSteps = prog?.completedSteps?.length ?? 0;
+          const totalSteps = mission.steps.length;
+          const isCompleted = Boolean(prog?.completed);
+          const isActive = activeMissionId === mission.id;
+          const stepPct = Math.round((doneSteps / Math.max(1, totalSteps)) * 100);
 
-              <div className="flex items-center justify-between text-sm text-gray-500">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  {tutorial.estimated_time} min
-                </span>
-                <span>{tutorial.steps.length} steps</span>
-              </div>
+          return (
+            <div
+              key={mission.id}
+              className={`lab-card p-5 flex flex-col justify-between gap-4 transition-all ${
+                isActive
+                  ? 'border-cyan-400/70 ring-1 ring-cyan-400/40'
+                  : isCompleted
+                  ? 'border-emerald-500/40'
+                  : 'hover:border-slate-700'
+              }`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase border ${getDifficultyBadge(
+                        mission.difficulty_level
+                      )}`}
+                    >
+                      {mission.difficulty_level}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-medium capitalize bg-slate-800 text-slate-300">
+                      {mission.category}
+                    </span>
+                  </div>
+                  {isCompleted ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Done
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs text-slate-400 font-mono">
+                      <Clock className="w-3.5 h-3.5" />
+                      {mission.estimated_time}m
+                    </span>
+                  )}
+                </div>
 
-              {tutorial.objectives.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-gray-700">
-                  <div className="text-xs font-semibold text-gray-400 mb-2">Learning Objectives:</div>
-                  <ul className="text-xs text-gray-500 space-y-1">
-                    {tutorial.objectives.slice(0, 2).map((obj, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <CheckCircle className="w-3 h-3 mt-0.5 flex-shrink-0" />
+                <div>
+                  <h3 className="text-base font-bold text-white leading-snug">{mission.title}</h3>
+                  <p className="text-xs text-slate-400 mt-1 leading-relaxed">{mission.description}</p>
+                </div>
+
+                {/* Learning Objectives */}
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold text-slate-300 flex items-center gap-1.5">
+                    <Target className="w-3.5 h-3.5 text-cyan-400" />
+                    Objectives ({totalSteps} steps)
+                  </div>
+                  <ul className="space-y-1">
+                    {mission.objectives.slice(0, 3).map((obj, idx) => (
+                      <li key={idx} className="text-xs text-slate-400 flex items-start gap-1.5">
+                        <span className="text-cyan-400 mt-0.5">•</span>
                         <span>{obj}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
-              )}
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] font-mono text-slate-400">
+                    <span>Steps Verified</span>
+                    <span>
+                      {doneSteps}/{totalSteps}
+                    </span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                    <div
+                      className={`h-full transition-all ${
+                        isCompleted ? 'bg-emerald-400' : 'bg-cyan-400'
+                      }`}
+                      style={{ width: `${stepPct}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => onStartMission(mission)}
+                    className="flex-1 lab-btn-primary py-2 px-3 text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <Play className="w-3.5 h-3.5" />
+                    {isActive
+                      ? 'Resume Active Guide'
+                      : doneSteps > 0 && !isCompleted
+                      ? 'Continue Mission'
+                      : isCompleted
+                      ? 'Replay Mission'
+                      : 'Launch Mission'}
+                  </button>
+                  {doneSteps > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onResetMissionProgress(mission.id)}
+                      title="Reset mission progress"
+                      className="lab-btn-secondary px-2.5 py-2 text-slate-400 hover:text-white"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
+
+        {filteredMissions.length === 0 && (
+          <div className="col-span-full lab-card p-10 text-center text-slate-400">
+            <BookOpen className="w-10 h-10 mx-auto mb-2 opacity-40" />
+            <p className="text-sm">No guided missions match the selected filters.</p>
+          </div>
+        )}
       </div>
     </div>
   );
